@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="ua">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Document</title>
+  <style>
+    body { font-family: Arial, sans-serif; padding: 20px; transition: opacity 1s ease; }
+    .lang-switch { margin-bottom: 20px; }
+    .lang-btn { margin-right: 5px; padding: 5px 10px; cursor: pointer; }
+    form { margin-top: 20px; max-width: 300px; }
+    input { display: block; margin-bottom: 10px; padding: 8px; width: 100%; }
+    .error { color: red; font-size: 14px; }
+    .success { color: green; font-size: 16px; margin-top: 10px; }
+    .reset-btn { margin-top: 20px; padding: 8px 12px; cursor: pointer; }
+    #message { opacity: 0; transition: opacity 0.5s ease; margin: 10px 0; font-weight: bold; }
+    #message.show { opacity: 1; }
+    .fade-out { opacity: 0; }
+  </style>
+</head>
+<body>
+  <div class="lang-switch">
+    <button class="lang-btn" data-lang="ua">UA</button>
+    <button class="lang-btn" data-lang="en">EN</button>
+  </div>
+
+  <h1 data-translate="title">Привіт, світ!</h1>
+  <p data-translate="description">Це приклад сайту з перемикачем мови.</p>
+  <button data-translate="btn">Натисни мене</button>
+
+  <div id="message"></div>
+
+  <h2>Міні-реєстраційна форма</h2>
+  <form id="registerForm">
+    <input type="text" id="login" placeholder="Логін" required>
+    <input type="email" id="email" placeholder="Email" required>
+    <input type="password" id="password" placeholder="Пароль" required>
+    <label>
+      <input type="checkbox" id="rememberMe"> Запам’ятати мене
+    </label>
+    <button type="submit">Зареєструватися</button>
+    <p class="error" id="errorMsg"></p>
+    <p class="success" id="successMsg"></p>
+  </form>
+
+  <button class="reset-btn" id="resetBtn">Очистити всі дані</button>
+
+  <script>
+    const translations = {
+      ua: {
+        title: "Привіт, світ!",
+        description: "Це приклад сайту з перемикачем мови.",
+        btn: "Натисни мене",
+        changed: "Мова змінена",
+        guest: "Вітаємо, Гість!"
+      },
+      en: {
+        title: "Hello, world!",
+        description: "This is a sample website with a language switcher.",
+        btn: "Click me",
+        changed: "Language changed",
+        guest: "Welcome, Guest!"
+      }
+    };
+
+    const langButtons = document.querySelectorAll(".lang-btn");
+    const elementsToTranslate = document.querySelectorAll("[data-translate]");
+    const errorMsg = document.getElementById("errorMsg");
+    const successMsg = document.getElementById("successMsg");
+    const form = document.getElementById("registerForm");
+    const message = document.getElementById("message");
+    const rememberMe = document.getElementById("rememberMe");
+
+    let currentLang = localStorage.getItem("lang") || "ua";
+    applyLanguage(currentLang);
+
+    langButtons.forEach(btn => {
+      btn.addEventListener("click", () => {
+        currentLang = btn.dataset.lang;
+        localStorage.setItem("lang", currentLang);
+        applyLanguage(currentLang);
+        showMessage(translations[currentLang].changed);
+      });
+    });
+
+    function applyLanguage(lang) {
+      elementsToTranslate.forEach(el => {
+        const key = el.getAttribute("data-translate");
+        el.textContent = translations[lang][key];
+      });
+      document.documentElement.lang = lang;
+    }
+
+    function showMessage(text) {
+      message.textContent = text;
+      message.classList.add("show");
+      setTimeout(() => message.classList.remove("show"), 3000);
+    }
+
+    function setCookie(name, value, days) {
+      const d = new Date();
+      d.setTime(d.getTime() + (days*24*60*60*1000));
+      document.cookie = name + "=" + value + ";expires=" + d.toUTCString() + ";path=/";
+    }
+
+    function getCookie(name) {
+      const cookies = document.cookie.split("; ");
+      for (let c of cookies) {
+        const [key, val] = c.split("=");
+        if (key === name) return val;
+      }
+      return "";
+    }
+
+    const savedLogin = getCookie("login");
+    if (savedLogin) {
+      successMsg.textContent = "Вітаємо назад, " + savedLogin + "!";
+    }
+
+    form.addEventListener("submit", function(e) {
+      e.preventDefault();
+      const login = document.getElementById("login").value.trim();
+      const email = document.getElementById("email").value.trim();
+      const password = document.getElementById("password").value.trim();
+
+      errorMsg.textContent = "";
+      successMsg.textContent = "";
+
+      const emailPattern = /^[^ ]+@[^ ]+\.[a-z]{2,3}$/;
+      if (!email.match(emailPattern)) {
+        errorMsg.textContent = "Невірний формат email!";
+        return;
+      }
+      if (password.length < 8) {
+        errorMsg.textContent = "Пароль має містити мінімум 8 символів!";
+        return;
+      }
+
+      if (rememberMe.checked) {
+        setCookie("login", login, 7);
+      }
+      successMsg.textContent = "Вітаємо, " + login + "! Реєстрація успішна";
+      form.reset();
+    });
+
+    document.getElementById("resetBtn").addEventListener("click", () => {
+      document.body.classList.add("fade-out");
+      localStorage.clear();
+      document.cookie.split(";").forEach(c => {
+        document.cookie = c.trim().split("=")[0] + "=;expires=Thu, 01 Jan 1970 00:00:00 UTC;path=/";
+      });
+      setTimeout(() => {
+        document.body.classList.remove("fade-out");
+        successMsg.textContent = translations["ua"].guest;
+        applyLanguage("ua");
+        localStorage.setItem("lang", "ua");
+      }, 1000);
+    });
+  </script>
+</body>
+</html>
